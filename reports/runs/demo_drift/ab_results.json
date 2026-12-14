@@ -1,0 +1,108 @@
+{
+  "experiment_id": "ab-f53c65539d45be3fc47c",
+  "n": 10000,
+  "traffic": {
+    "a_percent": 50,
+    "b_percent": 50,
+    "candidate_version": 2,
+    "configured_a_percent": 50,
+    "experiment_id": "ab-f53c65539d45be3fc47c",
+    "locked": true,
+    "production_version": 1
+  },
+  "candidate_validation_passed": true,
+  "groups": {
+    "A": {
+      "n": 5096,
+      "model_version": 1,
+      "correct": 4316,
+      "accuracy": 0.8469387755102041,
+      "precision": 0.7285115303983228,
+      "recall": 0.571546052631579,
+      "f1": 0.6405529953917051,
+      "roc_auc": 0.9024145415084103,
+      "confusion_matrix": [
+        [
+          3621,
+          259
+        ],
+        [
+          521,
+          695
+        ]
+      ],
+      "mean_latency_ms": 7.247274330849033
+    },
+    "B": {
+      "n": 4904,
+      "model_version": 2,
+      "correct": 4240,
+      "accuracy": 0.8646003262642741,
+      "precision": 0.7210953346855984,
+      "recall": 0.6463636363636364,
+      "f1": 0.6816874400767018,
+      "roc_auc": 0.9169264410668195,
+      "confusion_matrix": [
+        [
+          3529,
+          275
+        ],
+        [
+          389,
+          711
+        ]
+      ],
+      "mean_latency_ms": 71.98134678017949
+    }
+  },
+  "accuracy_difference_b_minus_a": 0.017661550754069943,
+  "accuracy_difference_ci95": {
+    "method": "Newcombe-Wilson",
+    "low": 0.0038820168852610887,
+    "high": 0.0314193418547552
+  },
+  "significance": {
+    "test": "chi-square",
+    "alpha": 0.05,
+    "p_value": 0.01200881422068378,
+    "statistic": 6.309567329618844,
+    "significant": true,
+    "table": [
+      [
+        4316,
+        780
+      ],
+      [
+        4240,
+        664
+      ]
+    ],
+    "columns": [
+      "correct",
+      "incorrect"
+    ],
+    "rows": [
+      "A",
+      "B"
+    ],
+    "expected_counts": [
+      [
+        4360.1376,
+        735.8624
+      ],
+      [
+        4195.8624,
+        708.1376
+      ]
+    ]
+  },
+  "promotion": {
+    "promote": true,
+    "reasons": [],
+    "criteria": {
+      "alpha": 0.05,
+      "max_f1_drop": 0.02,
+      "max_recall_drop": 0.02
+    }
+  }
+}

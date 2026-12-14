@@ -1,0 +1,12 @@
+{
+  "model_name": "adult_income_classifier",
+  "baseline_version": 1,
+  "candidate_version": 2,
+  "version": 2,
+  "candidate_stage": "Staging",
+  "eligible": true,
+  "registered": true,
+  "training_run_id": "2110898f635047e697207b132c24f70b",
+  "fingerprint": "3ddbb22d6683ab880293f9c82a68c2e5a02591ff77aff48e10bf22849a74e388",
+  "new_version": true
+}

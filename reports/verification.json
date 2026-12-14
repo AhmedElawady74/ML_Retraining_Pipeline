@@ -1,0 +1,192 @@
+{
+  "checked_at": "2026-12-14T12:16:01.4219092+05:00",
+  "dag_id": "ml_retraining_pipeline",
+  "task_states": {
+    "demo_no_drift": [
+      {
+        "task_id": "check_drift",
+        "state": "success"
+      },
+      {
+        "task_id": "decide_retraining",
+        "state": "success"
+      },
+      {
+        "task_id": "train_automl",
+        "state": "skipped"
+      },
+      {
+        "task_id": "no_retraining_needed",
+        "state": "success"
+      },
+      {
+        "task_id": "validate_candidate",
+        "state": "skipped"
+      },
+      {
+        "task_id": "register_candidate",
+        "state": "skipped"
+      },
+      {
+        "task_id": "decide_ab_test",
+        "state": "skipped"
+      },
+      {
+        "task_id": "run_ab_test",
+        "state": "skipped"
+      },
+      {
+        "task_id": "candidate_ineligible",
+        "state": "skipped"
+      },
+      {
+        "task_id": "analyze_ab_results",
+        "state": "skipped"
+      },
+      {
+        "task_id": "promote_or_keep_production",
+        "state": "skipped"
+      }
+    ],
+    "demo_drift": [
+      {
+        "task_id": "check_drift",
+        "state": "success"
+      },
+      {
+        "task_id": "decide_retraining",
+        "state": "success"
+      },
+      {
+        "task_id": "train_automl",
+        "state": "success"
+      },
+      {
+        "task_id": "no_retraining_needed",
+        "state": "skipped"
+      },
+      {
+        "task_id": "validate_candidate",
+        "state": "success"
+      },
+      {
+        "task_id": "register_candidate",
+        "state": "success"
+      },
+      {
+        "task_id": "decide_ab_test",
+        "state": "success"
+      },
+      {
+        "task_id": "run_ab_test",
+        "state": "success"
+      },
+      {
+        "task_id": "candidate_ineligible",
+        "state": "skipped"
+      },
+      {
+        "task_id": "analyze_ab_results",
+        "state": "success"
+      },
+      {
+        "task_id": "promote_or_keep_production",
+        "state": "success"
+      }
+    ],
+    "demo_same_data": [
+      {
+        "task_id": "check_drift",
+        "state": "success"
+      },
+      {
+        "task_id": "decide_retraining",
+        "state": "success"
+      },
+      {
+        "task_id": "train_automl",
+        "state": "skipped"
+      },
+      {
+        "task_id": "no_retraining_needed",
+        "state": "success"
+      },
+      {
+        "task_id": "validate_candidate",
+        "state": "skipped"
+      },
+      {
+        "task_id": "register_candidate",
+        "state": "skipped"
+      },
+      {
+        "task_id": "decide_ab_test",
+        "state": "skipped"
+      },
+      {
+        "task_id": "run_ab_test",
+        "state": "skipped"
+      },
+      {
+        "task_id": "candidate_ineligible",
+        "state": "skipped"
+      },
+      {
+        "task_id": "analyze_ab_results",
+        "state": "skipped"
+      },
+      {
+        "task_id": "promote_or_keep_production",
+        "state": "skipped"
+      }
+    ]
+  },
+  "mlflow_registry_before_restart": [
+    {
+      "version": "1",
+      "current_stage": "Archived",
+      "run_id": "08e5dbd1380e4a47bbc6944d981e6710"
+    },
+    {
+      "version": "2",
+      "current_stage": "Production",
+      "run_id": "2110898f635047e697207b132c24f70b"
+    }
+  ],
+  "mlflow_registry_after_restart": [
+    {
+      "version": "1",
+      "current_stage": "Archived",
+      "run_id": "08e5dbd1380e4a47bbc6944d981e6710"
+    },
+    {
+      "version": "2",
+      "current_stage": "Production",
+      "run_id": "2110898f635047e697207b132c24f70b"
+    }
+  ],
+  "airflow_scheduler_after_restart": "healthy",
+  "flask_after_restart": {
+    "production_version": 2,
+    "staging_version": null,
+    "status": "ready"
+  },
+  "prediction_after_restart": {
+    "experiment_id": "demo",
+    "group": "A",
+    "latency_ms": 72.44618799995806,
+    "model_version": 2,
+    "positive_probability": 0.1662675219217573,
+    "prediction": 0,
+    "request_id": "smoke-after-restart"
+  },
+  "airflow_import_errors": [],
+  "pytest": "7 passed in 2.21s",
+  "pip_check": {
+    "ml": "No broken requirements found.",
+    "airflow": "No broken requirements found.",
+    "airflow_isolated_ml": "No broken requirements found."
+  },
+  "ab_predictions_recalculated": 10000,
+  "ab_p_value_recalculated": 0.01200881422068378
+}

@@ -1,0 +1,83 @@
+{
+  "best_algorithm": "lightgbm",
+  "best_model": "Light Gradient Boosting Machine",
+  "best_model_path": "/workspace/models/demo_drift/best_model.pkl",
+  "training_run_id": "2110898f635047e697207b132c24f70b",
+  "experiment_id": "2",
+  "setup_run_id": "51ea603bee3d49fe9e3f6572d7e36dc8",
+  "comparison_runs": [
+    {
+      "run_id": "6193cb7b056840c689a665847988110b",
+      "name": "Decision Tree Classifier",
+      "status": "FINISHED"
+    },
+    {
+      "run_id": "3eaa31bfcde04cf08fff3e5f1fb7a71c",
+      "name": "Logistic Regression",
+      "status": "FINISHED"
+    },
+    {
+      "run_id": "a106ee4005e0492da89bdc69f269e4bb",
+      "name": "Random Forest Classifier",
+      "status": "FINISHED"
+    },
+    {
+      "run_id": "88b5eabec01a493cbb7f29d653ad4e05",
+      "name": "Light Gradient Boosting Machine",
+      "status": "FINISHED"
+    }
+  ],
+  "folds": 3,
+  "training_rows": 6000,
+  "fingerprint": "3ddbb22d6683ab880293f9c82a68c2e5a02591ff77aff48e10bf22849a74e388",
+  "leaderboard": [
+    {
+      "algorithm": "lightgbm",
+      "Model": "Light Gradient Boosting Machine",
+      "Accuracy": 0.825714,
+      "AUC": 0.887646,
+      "Recall": 0.647249,
+      "Prec.": 0.730546,
+      "F1": 0.685806,
+      "Kappa": 0.565918,
+      "MCC": 0.568319,
+      "TT (Sec)": 0.27
+    },
+    {
+      "algorithm": "rf",
+      "Model": "Random Forest Classifier",
+      "Accuracy": 0.819048,
+      "AUC": 0.876278,
+      "Recall": 0.632686,
+      "Prec.": 0.719181,
+      "F1": 0.67273,
+      "Kappa": 0.548466,
+      "MCC": 0.550917,
+      "TT (Sec)": 0.5
+    },
+    {
+      "algorithm": "lr",
+      "Model": "Logistic Regression",
+      "Accuracy": 0.814524,
+      "AUC": 0.873081,
+      "Recall": 0.608414,
+      "Prec.": 0.718984,
+      "F1": 0.65828,
+      "Kappa": 0.532362,
+      "MCC": 0.536401,
+      "TT (Sec)": 0.203333
+    },
+    {
+      "algorithm": "dt",
+      "Model": "Decision Tree Classifier",
+      "Accuracy": 0.770714,
+      "AUC": 0.726942,
+      "Recall": 0.62055,
+      "Prec.": 0.608624,
+      "F1": 0.614342,
+      "Kappa": 0.451269,
+      "MCC": 0.451452,
+      "TT (Sec)": 0.226667
+    }
+  ]
+}

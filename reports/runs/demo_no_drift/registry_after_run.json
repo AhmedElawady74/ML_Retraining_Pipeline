@@ -1,0 +1,10 @@
+{
+  "run_id": "demo_no_drift",
+  "model_versions": [
+    {
+      "version": "1",
+      "current_stage": "Production",
+      "run_id": "08e5dbd1380e4a47bbc6944d981e6710"
+    }
+  ]
+}

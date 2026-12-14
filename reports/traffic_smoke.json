@@ -1,0 +1,59 @@
+{
+  "experiment_id": "smoke-278e53ecb0ae69af",
+  "model_versions": {
+    "A": 1,
+    "B": 2
+  },
+  "splits": [
+    {
+      "traffic": {
+        "a_percent": 50,
+        "b_percent": 50,
+        "candidate_version": 2,
+        "configured_a_percent": 50,
+        "experiment_id": "smoke-278e53ecb0ae69af",
+        "locked": false,
+        "production_version": 1
+      },
+      "counts": {
+        "A": 59,
+        "B": 61
+      },
+      "binomial_p_value": 0.927315021089884,
+      "example": {
+        "experiment_id": "smoke-278e53ecb0ae69af",
+        "group": "B",
+        "latency_ms": 69.46208299996215,
+        "model_version": 2,
+        "positive_probability": 0.0059310136162844295,
+        "prediction": 0,
+        "request_id": "smoke-278e53ecb0ae69af-50-4"
+      }
+    },
+    {
+      "traffic": {
+        "a_percent": 70,
+        "b_percent": 30,
+        "candidate_version": 2,
+        "configured_a_percent": 70,
+        "experiment_id": "smoke-278e53ecb0ae69af",
+        "locked": false,
+        "production_version": 1
+      },
+      "counts": {
+        "A": 91,
+        "B": 29
+      },
+      "binomial_p_value": 0.19493658393929858,
+      "example": {
+        "experiment_id": "smoke-278e53ecb0ae69af",
+        "group": "B",
+        "latency_ms": 71.94451600003049,
+        "model_version": 2,
+        "positive_probability": 0.052214644353690894,
+        "prediction": 0,
+        "request_id": "smoke-278e53ecb0ae69af-70-12"
+      }
+    }
+  ]
+}

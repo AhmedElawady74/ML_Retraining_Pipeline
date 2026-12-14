@@ -1,0 +1,23 @@
+{
+  "experiment_id": "ab-f53c65539d45be3fc47c",
+  "action": "promoted_candidate",
+  "model_versions": {
+    "A": 1,
+    "B": 2
+  },
+  "final_stages": {
+    "A": "Archived",
+    "B": "Production"
+  },
+  "training_run_ids": {
+    "A": "08e5dbd1380e4a47bbc6944d981e6710",
+    "B": "2110898f635047e697207b132c24f70b"
+  },
+  "promote": true,
+  "reasons": [],
+  "criteria": {
+    "alpha": 0.05,
+    "max_f1_drop": 0.02,
+    "max_recall_drop": 0.02
+  }
+}

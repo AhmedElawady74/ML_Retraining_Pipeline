@@ -1,0 +1,24 @@
+{
+  "passed": true,
+  "f1_minimum": 0.5,
+  "metrics": {
+    "n": 4000,
+    "accuracy": 0.85825,
+    "precision": 0.7369640787949016,
+    "recall": 0.6516393442622951,
+    "f1": 0.6916802610114192,
+    "roc_auc": 0.906852082249111,
+    "confusion_matrix": [
+      [
+        2797,
+        227
+      ],
+      [
+        340,
+        636
+      ]
+    ]
+  },
+  "training_run_id": "2110898f635047e697207b132c24f70b",
+  "fingerprint": "3ddbb22d6683ab880293f9c82a68c2e5a02591ff77aff48e10bf22849a74e388"
+}

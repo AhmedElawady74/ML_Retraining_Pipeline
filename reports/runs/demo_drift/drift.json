@@ -1,0 +1,17 @@
+{
+  "scenario": "drift",
+  "fingerprint": "3ddbb22d6683ab880293f9c82a68c2e5a02591ff77aff48e10bf22849a74e388",
+  "feature": "age",
+  "ks_statistic": 0.4486666666666667,
+  "p_value": 0.0,
+  "reference_n": 8000,
+  "current_n": 6000,
+  "reference_age_mean": 38.557625,
+  "current_age_mean": 50.323,
+  "reference_age_median": 37.0,
+  "current_age_median": 53.0,
+  "threshold": 0.15,
+  "drift_detected": true,
+  "should_retrain": true,
+  "reason": "threshold_exceeded"
+}

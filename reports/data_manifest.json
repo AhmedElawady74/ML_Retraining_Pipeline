@@ -1,0 +1,84 @@
+{
+  "dataset": "OpenML Adult version 2 (1590)",
+  "source_rows": 48842,
+  "seed": 42,
+  "labels": {
+    "<=50K": 0,
+    ">50K": 1
+  },
+  "source_dtypes": {
+    "age": "int64",
+    "workclass": "category",
+    "fnlwgt": "int64",
+    "education": "category",
+    "education-num": "int64",
+    "marital-status": "category",
+    "occupation": "category",
+    "relationship": "category",
+    "race": "category",
+    "sex": "category",
+    "capital-gain": "int64",
+    "capital-loss": "int64",
+    "hours-per-week": "int64",
+    "native-country": "category",
+    "class": "category"
+  },
+  "feature_dtypes": {
+    "age": "float64",
+    "fnlwgt": "float64",
+    "education-num": "float64",
+    "capital-gain": "float64",
+    "capital-loss": "float64",
+    "hours-per-week": "float64",
+    "workclass": "object",
+    "education": "object",
+    "marital-status": "object",
+    "occupation": "object",
+    "relationship": "object",
+    "race": "object",
+    "sex": "object",
+    "native-country": "object"
+  },
+  "disjoint_source_row_ids": true,
+  "drift_sampling": {
+    "age_gte_50": 4000,
+    "age_lt_50": 2000
+  },
+  "splits": {
+    "initial": {
+      "rows": 8000,
+      "positive_count": 1927,
+      "age_mean": 38.557625,
+      "age_median": 37.0,
+      "fingerprint": "6161a951c33838e1d366475335f1c38e4d7273903923a555ed73ff2542726ac2"
+    },
+    "no_drift": {
+      "rows": 4000,
+      "positive_count": 944,
+      "age_mean": 38.37025,
+      "age_median": 37.0,
+      "fingerprint": "49cab64464059fdbbe4bbfa651a5c080e80936262e7fc9a95ff64a83c1ffa7c2"
+    },
+    "validation": {
+      "rows": 4000,
+      "positive_count": 976,
+      "age_mean": 38.81,
+      "age_median": 37.0,
+      "fingerprint": "5c0590db69565e4f31c543365b71e490a71e073e03c52075455a6b487a42a6fe"
+    },
+    "ab": {
+      "rows": 10000,
+      "positive_count": 2316,
+      "age_mean": 38.5181,
+      "age_median": 37.0,
+      "fingerprint": "b9724840a623987e36910376078d5faeccdc3b8b2d4649f0c2f69abf61571b0d"
+    },
+    "drift": {
+      "rows": 6000,
+      "positive_count": 1766,
+      "age_mean": 50.323,
+      "age_median": 53.0,
+      "fingerprint": "3ddbb22d6683ab880293f9c82a68c2e5a02591ff77aff48e10bf22849a74e388"
+    }
+  }
+}

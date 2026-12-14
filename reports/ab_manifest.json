@@ -1,0 +1,26 @@
+{
+  "experiment_id": "ab-f53c65539d45be3fc47c",
+  "data_sha256": "b9724840a623987e36910376078d5faeccdc3b8b2d4649f0c2f69abf61571b0d",
+  "seed": 42,
+  "assignment": "blake2b-64(seed:user_id)",
+  "n": 10000,
+  "model_versions": {
+    "A": 1,
+    "B": 2
+  },
+  "candidate_validation_passed": true,
+  "promotion_criteria": {
+    "alpha": 0.05,
+    "max_f1_drop": 0.02,
+    "max_recall_drop": 0.02
+  },
+  "traffic": {
+    "a_percent": 50,
+    "b_percent": 50,
+    "candidate_version": 2,
+    "configured_a_percent": 50,
+    "experiment_id": "ab-f53c65539d45be3fc47c",
+    "locked": true,
+    "production_version": 1
+  }
+}

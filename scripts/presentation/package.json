@@ -1,0 +1,7 @@
+{
+  "name": "dz5-presentation",
+  "private": true,
+  "dependencies": {
+    "pptxgenjs": "4.0.1"
+  }
+}

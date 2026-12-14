@@ -1,0 +1,17 @@
+{
+  "scenario": "no_drift",
+  "fingerprint": "49cab64464059fdbbe4bbfa651a5c080e80936262e7fc9a95ff64a83c1ffa7c2",
+  "feature": "age",
+  "ks_statistic": 0.01650000000000007,
+  "p_value": 0.457276448367002,
+  "reference_n": 8000,
+  "current_n": 4000,
+  "reference_age_mean": 38.557625,
+  "current_age_mean": 38.37025,
+  "reference_age_median": 37.0,
+  "current_age_median": 37.0,
+  "threshold": 0.15,
+  "drift_detected": false,
+  "should_retrain": false,
+  "reason": "below_or_equal_threshold"
+}
