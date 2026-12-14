@@ -1,109 +1,367 @@
-# ДЗ5. ML-процесс от мониторинга до A/B-теста
+# ML Retraining Pipeline
 
-Учебный проект УрФУ по курсу «Автоматизация машинного обучения». Цель работы — связать проверку сдвига данных, переобучение классификатора, регистрацию модели и решение о её переводе в Production.
+An end-to-end MLOps pipeline for automated data drift detection, model retraining, experiment tracking, model versioning, and A/B testing.
 
-Сервисы работают в Linux-контейнерах Docker Compose на Python 3.11. Airflow 2.10.5 управляет запуском, PyCaret и scikit-learn обучают модели, SciPy считает статистические критерии, MLflow хранит эксперименты и версии, Flask обслуживает запросы. Для метаданных Airflow, реестра моделей и HTTP-журналов используются отдельные базы SQLite. База Airflow работает с `SequentialExecutor` для локального запуска. [Документация Airflow 2.10.5](https://airflow.apache.org/docs/apache-airflow/2.10.5/core-concepts/executor/sequential.html)
+The pipeline monitors changes in incoming data, automatically trains and evaluates candidate models when drift is detected, and promotes a new model to production when it meets predefined performance and statistical significance criteria.
 
-## Данные и базовая модель
+## Tech Stack
 
-[Adult Income](https://archive.ics.uci.edu/dataset/2/adult) содержит 48 842 записи, шесть числовых и восемь категориальных признаков. Python загружает версию 2 через `fetch_openml("adult", version=2, as_frame=True)` и кэширует её в `data/`. Исходная колонка `class` преобразуется в `income`. Положительный класс `1` означает годовой доход строго выше $50 000. Класс `0` соответствует доходу до $50 000 включительно.
+| Technology | Purpose |
+|---|---|
+| Python 3.11 | Core implementation |
+| Apache Airflow 2.10.5 | Workflow orchestration |
+| PyCaret 3.3.2 | Automated model selection and training |
+| Scikit-learn | Baseline model and preprocessing |
+| LightGBM | Candidate classification model |
+| MLflow 2.17.2 | Experiment tracking and model registry |
+| Flask | Prediction API and A/B traffic routing |
+| SciPy | Drift detection and statistical testing |
+| SQLite | Metadata and request logging |
+| Docker Compose | Containerized infrastructure |
+| Pytest | Automated testing |
 
-При `seed=42` формируются непересекающиеся выборки.
+## Pipeline Architecture
 
-| Выборка | Записей | Назначение |
+```mermaid
+flowchart TD
+    A[Reference and Current Data] --> B[Airflow: Drift Detection]
+    B --> C{Drift Detected?}
+    C -->|No| D[Keep Current Model]
+    C -->|Yes| E[PyCaret AutoML]
+    E --> F[Candidate Validation]
+    F --> G{Validation Passed?}
+    G -->|No| D
+    G -->|Yes| H[MLflow Staging]
+    H --> I[Flask A/B Testing]
+    I --> J[Statistical Analysis]
+    J --> K{Promotion Criteria Met?}
+    K -->|Yes| L[Promote to Production]
+    K -->|No| D
+    L --> M[Archive Previous Model]
+```
+
+## Key Features
+
+- Scheduled and on-demand pipeline execution.
+- Automatic data drift detection using the Kolmogorov-Smirnov test.
+- Conditional retraining based on configurable thresholds.
+- Dataset fingerprinting to prevent duplicate retraining.
+- Automated model comparison using PyCaret.
+- Experiment tracking and model versioning with MLflow.
+- Dynamic A/B traffic allocation through Flask.
+- Request logging and statistical evaluation.
+- Automated model promotion or rejection.
+- Reproducible, containerized environment.
+
+## Dataset
+
+The project uses the [Adult Income Dataset](https://archive.ics.uci.edu/dataset/2/adult), containing 48,842 records with numerical and categorical features.
+
+The classification task is to predict whether an individual's annual income exceeds $50,000.
+
+The dataset is automatically downloaded through OpenML:
+
+```python
+from sklearn.datasets import fetch_openml
+
+adult = fetch_openml("adult", version=2, as_frame=True)
+```
+
+The data is divided into reproducible, non-overlapping subsets using a fixed random seed.
+
+| Dataset Split | Records | Purpose |
 |---|---:|---|
-| Начальное обучение | 8 000 | Обучение и эталонное распределение возраста |
-| Текущие данные без сдвига | 4 000 | Проверка обычного потока |
-| Текущие данные со сдвигом | 6 000 | Обучение PyCaret при сдвиге |
-| Валидация | 4 000 | Внешняя оценка A и B |
-| Итоговый A/B | 10 000 | HTTP-запросы и итоговая оценка |
+| Initial training | 8,000 | Baseline model training |
+| No-drift data | 4,000 | Normal monitoring scenario |
+| Drifted data | 6,000 | Candidate model training |
+| Validation | 4,000 | Independent model evaluation |
+| A/B evaluation | 10,000 | Final HTTP-based experiment |
 
-Для имитации сдвига из отдельного резерва берутся 4 000 записей с `age >= 50` и 2 000 с `age < 50`. Это исходные строки с исходными метками. Схема признаков и размеры выборок записываются в `reports/data_manifest.json`.
+Data drift is simulated by selecting original records with a different age distribution while preserving their original target labels.
 
-Модель A — логистическая регрессия в конвейере scikit-learn с заполнением пропусков, масштабированием числовых признаков и кодированием категорий. Команда инициализации оценивает конвейер на валидационной выборке и сохраняет модель, параметры и метрики в MLflow. При первом запуске реестр получает версию 1 в Production. Повторный запуск использует существующую базовую версию.
+## Data Drift Detection
 
-## Airflow, PyCaret и MLflow
+Airflow runs the `ml_retraining_pipeline` DAG daily or on demand.
 
-`ml_retraining_pipeline` работает ежедневно и запускается вручную. Переменная `CURRENT_DATA_SCENARIO` задаёт текущую выборку для проверок по расписанию. При ручном запуске сценарий передаётся параметром запуска. `check_drift` сравнивает возраст в эталонной и текущей выборках. Двухвыборочная статистика KS показывает максимальное расстояние между эмпирическими функциями распределения. Ветвление использует строгое сравнение `KS > 0.15` при настройках по умолчанию. В журнале отдельно записывается p-значение KS-теста.
+The pipeline compares reference and current age distributions using the two-sample Kolmogorov-Smirnov statistic.
 
-`decide_retraining` выбирает `no_retraining_needed` или `train_automl`. Отпечаток набора данных защищает от повторного обучения на уже обработанных данных. PyCaret 3.3.2 выполняет `setup(log_experiment=True)`, `compare_models(sort="F1")` и `save_model`. Сравниваются логистическая регрессия, дерево решений, случайный лес и LightGBM на трёх стратифицированных фолдах. Сохраняются таблица сравнения, полный конвейер `best_model` и опыты в MLflow.
+Retraining is triggered when:
 
-`validate_candidate` проверяет условие F1 ≥ 0,50 на независимой выборке. При прохождении `register_candidate` регистрирует артефакт реального запуска и переводит версию в Staging. MLflow 2.17.2 сохраняет рабочий API стадий Production, Staging и Archived. API стадий объявлен устаревшим, но используется в задании. [Документация MLflow 2.17.2](https://mlflow.org/docs/2.17.2/model-registry.html#deprecated-using-model-stages)
+```text
+KS statistic > 0.15
+```
 
-## HTTP-маршрутизация и итоговое решение
+### Experimental Results
 
-Flask загружает модели из MLflow по точным номерам версий. `POST /predict` проверяет поля, назначает группу по стабильному хешу идентификатора и возвращает группу, версию, класс и вероятность `P(y=1)`. `GET /health` показывает состояние API. `GET /traffic` читает настройки, `POST /traffic` принимает целочисленные доли с суммой 100 и применяет их без перезапуска. Проверены 50/50 и 70/30.
+| Scenario | KS Statistic | Retraining |
+|---|---:|---|
+| No drift | 0.01650 | Skipped |
+| Drift detected | 0.44867 | Triggered |
 
-Итоговый эксперимент воспроизводит строки отложенной выборки через HTTP при фиксированных версиях и распределении 50/50. Истинная метка присоединяется по идентификатору запроса после прогноза. Flask сохраняет признаки, версию, предсказание, вероятность и задержку. Для групп считаются Accuracy, Precision, Recall, F1, ROC-AUC и матрицы ошибок. Главные практические показатели — Accuracy и Recall. Значимость разницы Accuracy оценивается по таблице верных и неверных ответов. При малых ожидаемых частотах используется точный тест Фишера вместо χ².
+Dataset fingerprinting prevents repeated training on previously processed data.
 
-Чтобы стать Production, модель B должна пройти валидацию, повысить Accuracy со значимостью `p < 0.05` и удержать F1 и Recall в пределах заранее заданного допуска. По умолчанию допускается снижение каждого показателя на 0,02, то есть 2 процентных пункта. При успехе прежняя версия архивируется. В остальных случаях она остаётся в Production, а B получает стадию Archived. Числа, таблицы и итог приведены в [отчёте](REPORT_RU.md) и [презентации](DZ5_Presentation_RU.pptx).
+## Automated Model Training
 
-## Результаты демонстрации
+Logistic Regression is used as the initial production baseline.
 
-В `demo_no_drift` статистика KS составила 0,016500, и в реестре осталась только исходная версия 1. В `demo_drift` статистика выросла до 0,448667. Airflow запустил AutoML, который выбрал LightGBM с F1 0,685806 на кросс-валидации. Модель получила F1 0,691680 на внешней выборке и вошла в A/B как версия 2 в Staging.
+When drift is detected, PyCaret automatically compares four classification algorithms using three-fold stratified cross-validation.
 
-После 10 000 HTTP-запросов Accuracy составила 84,69 % у A и 86,46 % у B. Recall вырос с 57,15 % до 64,64 %. Тест χ² дал p = 0,012009. Версия 2 прошла правило перевода и перешла в Production, версия 1 архивирована. [Сравнение A/B](reports/ab_comparison.html)
+Models are ranked by F1-score.
 
-## Воспроизведение в PowerShell
+| Model | Cross-validation F1 |
+|---|---:|
+| LightGBM | **0.6858** |
+| Random Forest | 0.6727 |
+| Logistic Regression | 0.6583 |
+| Decision Tree | 0.6143 |
 
-Требуются Docker Desktop в режиме Linux-контейнеров и Docker Compose. ML-окружение изолировано от зависимостей Airflow. Скрипт запуска при необходимости создаёт локальный `.env` со случайным паролем и ключом Airflow. При ручной настройке скопируйте `.env.example` в `.env` и заполните `AIRFLOW_ADMIN_PASSWORD` и `AIRFLOW_SECRET_KEY`.
+LightGBM achieved the highest cross-validation F1-score and was selected as the candidate model.
 
-Первый демонстрационный цикл на новом стеке выполняется так.
+Its F1-score on the independent validation dataset was **0.6917**.
+
+Training experiments, parameters, metrics, and model artifacts are recorded in MLflow.
+
+## Model Registry
+
+MLflow manages the model lifecycle through three stages:
+
+- **Staging:** Candidate model awaiting evaluation.
+- **Production:** Active model serving predictions.
+- **Archived:** Previous or rejected model versions.
+
+A candidate must achieve a validation F1-score of at least 0.50 before entering Staging.
+
+### Final Registry State
+
+| Version | Model | Stage |
+|---|---|---|
+| v1 | Logistic Regression | Archived |
+| v2 | LightGBM | Production |
+
+The project uses MLflow 2.17.2 to maintain compatibility with the legacy model stages API.
+
+## A/B Testing
+
+A Flask API routes prediction requests between the production and candidate models.
+
+Traffic allocation can be changed dynamically without restarting the service.
+
+Supported configurations include:
+
+- 50% / 50%
+- 70% / 30%
+
+Group assignment is based on stable hashing of request identifiers.
+
+Each request records the input features, assigned group, model version, prediction, prediction probability, and latency.
+
+### API Endpoints
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/` | A/B routing interface |
+| GET | `/health` | Service health status |
+| POST | `/predict` | Generate a prediction |
+| GET | `/traffic` | Current traffic allocation |
+| POST | `/traffic` | Update traffic allocation |
+
+## A/B Testing Results
+
+The final experiment was conducted using 10,000 held-out dataset records sent through actual HTTP requests with a fixed 50/50 traffic configuration.
+
+| Metric | A: Logistic Regression | B: LightGBM |
+|---|---:|---:|
+| Requests | 5,096 | 4,904 |
+| Accuracy | 84.69% | **86.46%** |
+| Precision | **72.85%** | 72.11% |
+| Recall | 57.15% | **64.64%** |
+| F1-score | 0.6406 | **0.6817** |
+| ROC-AUC | 0.9024 | **0.9169** |
+| Average latency | **7.25 ms** | 71.98 ms |
+
+### Statistical Significance
+
+A Pearson chi-square test was used to evaluate the difference in prediction accuracy.
+
+- Accuracy improvement: **1.77 percentage points**
+- Recall improvement: **7.49 percentage points**
+- Statistical significance threshold: `0.05`
+- Observed p-value: `0.01201`
+
+The improvement in accuracy was statistically significant under the selected test assumptions.
+
+### Promotion Decision
+
+The candidate promotion policy requires:
+
+- Successful independent validation.
+- Higher accuracy than the current production model.
+- Statistical significance with `p < 0.05`.
+- No material deterioration in F1-score or Recall beyond the predefined tolerance of 0.02.
+
+LightGBM satisfied all configured quality criteria and was automatically promoted to Production. The previous Logistic Regression model was archived.
+
+The candidate also introduced higher prediction latency, which remains an important trade-off for future deployment decisions.
+
+## Project Structure
+
+```text
+ML_Retraining_Pipeline/
+├── dags/
+├── evidence/
+├── reports/
+├── scripts/
+├── src/
+├── tests/
+├── app.py
+├── compose.yaml
+├── Dockerfile
+├── requirements.txt
+├── .env.example
+├── .gitignore
+└── README.md
+```
+
+Runtime datasets, models, and logs are generated automatically during execution. Persistent Docker volumes retain service metadata and MLflow artifacts.
+
+## Getting Started
+
+### Prerequisites
+
+- Docker Desktop with Linux containers enabled
+- Docker Compose
+- Git
+- PowerShell
+
+### Installation
+
+Clone the repository:
+
+```powershell
+git clone https://github.com/AhmedElawady74/ML_Retraining_Pipeline.git
+cd ML_Retraining_Pipeline
+```
+
+Start the services and initialize the baseline model:
 
 ```powershell
 ./scripts/start.ps1
+```
+
+The startup script prepares the required environment, downloads the dataset, and initializes the baseline model.
+
+Local configuration is generated when needed using `.env.example` as a reference. Actual credentials and secret keys are kept outside version control.
+
+### Run the Pipeline
+
+Run the no-drift scenario:
+
+```powershell
 ./scripts/trigger.ps1 no_drift demo_no_drift
-# Дождитесь окончания demo_no_drift в Airflow.
+```
+
+After the first DAG execution completes, trigger the drift scenario:
+
+```powershell
 ./scripts/trigger.ps1 drift demo_drift
 ```
 
-| Сервис | Адрес по умолчанию |
+Airflow automatically executes the required retraining, validation, registration, A/B testing, and promotion tasks.
+
+On an existing stack, previously processed data may cause retraining to be skipped because of dataset fingerprinting.
+
+## Service Dashboard
+
+| Service | Local URL |
 |---|---|
-| Airflow Grid, имя и пароль из локального `.env` | <http://localhost:8080/dags/ml_retraining_pipeline/grid> |
-| MLflow Tracking | <http://localhost:5000> |
-| MLflow Registry | <http://localhost:5000/#/models/adult_income_classifier> |
-| Flask | <http://localhost:8000/> |
+| Airflow | http://localhost:8080/dags/ml_retraining_pipeline/grid |
+| MLflow Tracking | http://localhost:5000 |
+| MLflow Model Registry | http://localhost:5000/#/models/adult_income_classifier |
+| Flask | http://localhost:8000 |
 
-Ход обработки виден в Grid и логах задач. Артефакты и состояние реестра сохраняются при перезапуске.
+Airflow credentials are configured in the local `.env` file.
 
-Для просмотра стадий на странице модели MLflow закройте вводный диалог, выключите `New model registry UI` и подтвердите `Disable`. В таблице появится столбец `Stage`.
+To display model stages in MLflow, disable the `New model registry UI` option.
 
-Для показа готового опыта в сохранённом стеке достаточно `docker compose up -d --wait` и открытия запусков `demo_no_drift` и `demo_drift` в Airflow. Команда `./scripts/trigger.ps1 drift` сгенерирует новый ID запуска. Если отпечаток данных уже обработан, проверка закончится пропуском обучения.
+## Testing
 
-Полный A/B-прогон отправляет 10 000 последовательных HTTP-запросов. После быстрого сравнения алгоритмов оставьте Airflow время на эту отдельную задачу.
+Run the automated tests:
 
 ```powershell
 docker compose exec flask python -m pytest -q
+```
+
+Recalculate A/B metrics from the recorded predictions:
+
+```powershell
 docker compose exec flask python -m src.evaluate recalculate
+```
+
+Check dependency compatibility:
+
+```powershell
 docker compose exec flask python -m pip check
 docker compose exec airflow-scheduler python -m pip check
 docker compose exec airflow-scheduler /opt/ml/bin/python -m pip check
+```
+
+All seven automated tests passed during project verification.
+
+## Reports and Documentation
+
+- [A/B Testing Comparison](reports/ab_comparison.html)
+- [Experimental Report](REPORT_RU.md)
+- [Project Presentation](DZ5_Presentation_RU.pptx)
+- [Execution Evidence](evidence/)
+
+## Managing Services
+
+Restart the environment:
+
+```powershell
 docker compose restart
+```
+
+Restore the existing environment:
+
+```powershell
+docker compose up -d --wait
+```
+
+Stop the services:
+
+```powershell
 docker compose down
 ```
 
-`data/`, `models/` и `logs/` заполняются при выполнении команды и DAG. Метаданные Airflow, реестр и артефакты MLflow сохраняются в выделенных томах Compose. Таблицы результатов лежат в `reports/`, снимки интерфейсов — в `evidence/`. Команда `recalculate` пересчитывает метрики по CSV с фактическими метками и прогнозами. Проверка и порядок показа описаны в [заметках для защиты](DEFENSE_NOTES_RU.md).
+## Limitations and Future Improvements
 
-PowerShell-скрипт `./scripts/start.ps1` поднимает сервисы и готовит базовую модель. Для пересборки отчёта и презентации после завершения двух запусков нужны Node.js, npm и установленный Microsoft PowerPoint. Скрипт проверяет, что итоговый файл открывается в PowerPoint и содержит восемь слайдов.
+This project is a local MLOps prototype focused on demonstrating automated model lifecycle management.
 
-```powershell
-npm ci --prefix scripts/presentation
-./scripts/presentation/build.ps1 demo_no_drift demo_drift
-```
+The A/B experiment uses offline replay of held-out dataset records rather than live customer traffic.
 
-## Публикация
+The current implementation uses SQLite and Airflow's SequentialExecutor for simplicity. A larger production deployment would require a more scalable infrastructure.
 
-После проверки материалов создайте [пустой публичный репозиторий](https://github.com/new) с именем `DZ5_ML_Retraining_Pipeline`. Затем подставьте свой логин и выполните команды из папки проекта после локального коммита.
+Potential improvements include:
 
-```powershell
-$githubUser = 'YOUR_GITHUB_LOGIN'
-git remote add origin "https://github.com/$githubUser/DZ5_ML_Retraining_Pipeline.git"
-git push -u origin main
-```
+- Multivariate drift detection.
+- Continuous model performance monitoring.
+- PostgreSQL-backed service metadata.
+- Model latency optimization.
+- Automated rollback mechanisms.
+- Migration to MLflow model aliases.
 
-При установленном GitHub CLI ту же операцию можно выполнить следующими командами.
+## References
 
-```powershell
-gh auth login
-gh repo create DZ5_ML_Retraining_Pipeline --public --source=. --remote=origin --push
-```
+- [Apache Airflow](https://airflow.apache.org/docs/apache-airflow/2.10.5/)
+- [PyCaret](https://pycaret.gitbook.io/docs/)
+- [MLflow](https://mlflow.org/docs/2.17.2/)
+- [Flask](https://flask.palletsprojects.com/)
+- [LightGBM](https://lightgbm.readthedocs.io/)
+- [UCI Adult Income Dataset](https://archive.ics.uci.edu/dataset/2/adult)
+
+## Author
+
+**Ahmed Elawady**
+
+[GitHub Profile](https://github.com/AhmedElawady74)
